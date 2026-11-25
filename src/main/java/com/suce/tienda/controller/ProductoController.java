@@ -1,24 +1,28 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
 package com.suce.tienda.controller;
 
-import com.suce.tienda.domain.Producto;
-import com.suce.tienda.service.*;
 
+import com.suce.tienda.domain.Producto;
+import com.suce.tienda.service.CategoriaService;
+import com.suce.tienda.service.ProductoService;
 import jakarta.validation.Valid;
 import java.util.Locale;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import java.util.Optional;
 import org.springframework.context.MessageSource;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-@Slf4j
 @Controller
-@RequiredArgsConstructor
 @RequestMapping("/producto")
 public class ProductoController {
 
@@ -26,35 +30,30 @@ public class ProductoController {
     private final CategoriaService categoriaService;
     private final MessageSource messageSource;
 
+    public ProductoController(ProductoService productoService, CategoriaService categoriaService, MessageSource messageSource) {
+        this.productoService = productoService;
+        this.categoriaService = categoriaService;
+        this.messageSource = messageSource;
+    }
+
+    
+
     @GetMapping("/listado")
     public String listado(Model model) {
         var productos = productoService.getProductos(false);
         model.addAttribute("productos", productos);
-        model.addAttribute("totalProductos", productos.size());
         var categorias = categoriaService.getCategorias(true);
         model.addAttribute("categorias", categorias);
-        return "producto/listado";
+        model.addAttribute("totalProductos", productos.size());
+        return "/producto/listado";
     }
 
     @PostMapping("/guardar")
-    public String guardar(@Valid Producto producto, BindingResult bindingResult,
-            @RequestParam(value = "imagenFile", required = false) MultipartFile imagenFile,
-            RedirectAttributes redirectAttributes) {
-        String titulo = "todoOk";
-        String mensaje = "mensaje.actualizado";
-        if (bindingResult.hasErrors()) {
-            titulo = "error";
-            mensaje = "producto.error04";
-        } else {
-            try {
-                productoService.save(producto, imagenFile);
-            } catch (DataIntegrityViolationException e) {
-                titulo = "error";
-                mensaje = "producto.error05";
-                log.error(""+e);
-            }
-        }
-        redirectAttributes.addFlashAttribute(titulo, messageSource.getMessage(mensaje, null, Locale.getDefault()));
+    public String guardar(@Valid Producto producto, @RequestParam MultipartFile imagenFile, RedirectAttributes redirectAttributes) {
+
+        productoService.save(producto, imagenFile);
+        redirectAttributes.addFlashAttribute("todoOk", messageSource.getMessage("mensaje.actualizado", null, Locale.getDefault()));
+
         return "redirect:/producto/listado";
     }
 
@@ -76,5 +75,18 @@ public class ProductoController {
         }
         redirectAttributes.addFlashAttribute(titulo, messageSource.getMessage(detalle, null, Locale.getDefault()));
         return "redirect:/producto/listado";
+    }
+
+    @GetMapping("/modificar/{idProducto}")
+    public String modificar(@PathVariable("idProducto") Integer idProducto, Model model, RedirectAttributes redirectAttributes) {
+        Optional<Producto> productoOpt = productoService.getProducto(idProducto);
+        if (productoOpt.isEmpty()) {
+            redirectAttributes.addFlashAttribute("error", messageSource.getMessage("producto.error01", null, Locale.getDefault()));
+            return "redirect:/producto/listado";
+        }
+        model.addAttribute("producto", productoOpt.get());
+         var categorias = categoriaService.getCategorias(true);
+        model.addAttribute("categorias", categorias);
+        return "/producto/modifica";
     }
 }
