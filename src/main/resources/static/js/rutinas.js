@@ -1,112 +1,73 @@
+/**
+ * Agrega un producto al carrito asumiendo cantidad = 1.
+ * @param {HTMLFormElement} formulario - El objeto form que contiene el ID del producto.
+ */
+function addCart(formulario) {
+    // 1. Obtención de datos y ruta (solo el ID del producto)
+    var idProducto = $(formulario).find('input[name="idProducto"]').val();
+    var ruta = $(formulario).attr('action') || '/carrito/agregar'; // Lee la ruta del atributo 'action'
 
-// Función para hacer un preview de una imagen
-function mostrarImagen(input, previewId = 'blah') {
+    // 2. Seguridad (CSRF Token)
+    var csrfToken = $("meta[name='_csrf']").attr("content");
+    var csrfHeader = $("meta[name='_csrf_header']").attr("content");
+
+    // 3. Petición AJAX (solo se envía el ID del producto)
+    $.ajax({
+        url: ruta,
+        type: 'POST',
+        data: {
+            // ** CRÍTICO: SOLO ENVIAMOS idProducto **
+            idProducto: idProducto
+        },
+        beforeSend: function (xhr) {
+            if (csrfHeader && csrfToken) {
+                xhr.setRequestHeader(csrfHeader, csrfToken);
+            }
+        },
+        success: function (response) {
+            // Actualiza el fragmento HTML del carrito
+            $("#resultBlock").html(response);
+            console.log("Producto agregado con cantidad por defecto (1).");
+        },
+        error: function (xhr, status, error) {
+            // Manejo de errores
+            var mensaje = xhr.responseText || 'Error en la conexión.';
+            alert("Error al agregar producto: " + mensaje);
+        }
+    });
+}
+
+
+
+
+// funcion para hacer un preview de una imagen 
+function mostrarImagen(input) {
     if (input.files && input.files[0]) {
         const imagen = input.files[0];
-        const maximo = 512 * 1024; // Se limita el tamaño a 512 Kb las imágenes.
-
+        const maximo = 512 * 1024; //Se limita el tamaño a 512 Kb las imágenes.
         if (imagen.size <= maximo) {
-            const lector = new FileReader();
-
+            var lector = new FileReader();
             lector.onload = function (e) {
-                $('#' + previewId)
-                    .attr('src', e.target.result)
-                    .height(200)
-                    .removeClass('d-none');
+                $('#blah').attr('src', e.target.result).height(200);
             };
-
-            lector.readAsDataURL(imagen);
+            lector.readAsDataURL(input.files[0]);
         } else {
             alert("La imagen seleccionada es muy grande... no debe superar los 512 Kb!");
-            input.value = '';
-
-            const preview = document.getElementById(previewId);
-
-            if (preview) {
-                preview.removeAttribute('src');
-                preview.classList.add('d-none');
-            }
         }
     }
 }
 
-
-// Para insertar información en el modal según el registro
+//Para insertar información en el modal según el registro...
 document.addEventListener('DOMContentLoaded', function () {
     const confirmModal = document.getElementById('confirmModal');
-
-    if (confirmModal) {
-        confirmModal.addEventListener('show.bs.modal', function (event) {
-            const button = event.relatedTarget;
-
-            if (!button) {
-                return;
-            }
-
-            const idInput = document.getElementById('modalId');
-            const descripcion = document.getElementById('modalDescripcion');
-
-            if (idInput) {
-                idInput.value = button.getAttribute('data-bs-id') || '';
-            }
-
-            if (descripcion) {
-                descripcion.textContent =
-                    button.getAttribute('data-bs-descripcion') || '';
-            }
-        });
-    }
-});
-
-
-// Toast personalizado: duración predeterminada de 5 segundos
-document.addEventListener('DOMContentLoaded', function () {
-    const DURACION_PREDETERMINADA = 5000;
-    const TIEMPO_SALIDA = 300;
-
-    function cerrarToast(toast) {
-        if (!toast || toast.classList.contains('toast-leaving')) {
-            return;
-        }
-
-        toast.classList.add('toast-leaving');
-
-        window.setTimeout(function () {
-            toast.classList.remove('show');
-
-            if (toast.isConnected) {
-                toast.remove();
-            }
-        }, TIEMPO_SALIDA);
-    }
-
-    document.querySelectorAll('.custom-toast').forEach(function (toast) {
-        const botonCerrar = toast.querySelector('[data-toast-dismiss="true"]');
-
-        if (botonCerrar) {
-            botonCerrar.addEventListener('click', function () {
-                cerrarToast(toast);
-            });
-        }
-
-        const debeOcultarse =
-            toast.getAttribute('data-toast-autohide') !== 'false';
-
-        if (debeOcultarse) {
-            const duracionIndicada = Number(
-                toast.getAttribute('data-toast-duration')
-            );
-
-            const duracion = Number.isFinite(duracionIndicada)
-                && duracionIndicada > 0
-                ? duracionIndicada
-                : DURACION_PREDETERMINADA;
-
-            toast.style.setProperty('--toast-duration', duracion + 'ms');
-
-            window.setTimeout(function () {
-                cerrarToast(toast);
-            }, duracion);
-        }
+    confirmModal.addEventListener('show.bs.modal', function (event) {
+        const button = event.relatedTarget;
+        document.getElementById('modalId').value = button.getAttribute('data-bs-id');
+        document.getElementById('modalDescripcion').textContent = button.getAttribute('data-bs-descripcion');
     });
 });
+
+//Para quitar toast
+setTimeout(() => {
+    document.querySelectorAll('.toast').forEach(t => t.classList.remove('show'));
+}, 4000);
